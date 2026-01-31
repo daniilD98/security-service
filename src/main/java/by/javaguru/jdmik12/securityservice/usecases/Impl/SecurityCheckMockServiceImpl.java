@@ -13,8 +13,6 @@ public class SecurityCheckMockServiceImpl implements SecurityCheckMockService {
 
     @Override
     public SecurityCheckResponseDto mockSecurityCheck(SecurityCheckRequestDto request) {
-        log.info("Processing security check for requestId: {}", request.requestId());
-
         try {
 
             Long mockId = ThreadLocalRandom.current().nextLong(1, 1000);
