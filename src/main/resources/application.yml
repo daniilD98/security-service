@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: security-service
+
+server:
+  port: ${SERVER_PORT:8084}
+
+logging:
+  level:
+    root: INFO
+    by.javaguru.jdmik12.securityservice: DEBUG
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    register-with-eureka: true
+    fetch-registry: true 
