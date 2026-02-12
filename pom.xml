@@ -13,9 +13,9 @@
 	</parent>
 
 	<groupId>by.javaguru.jdmik12</groupId>
-	<artifactId>relocation-service</artifactId>
+	<artifactId>security-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>relocation-service</name>
+	<name>security-service</name>
 
 	<properties>
 		<java.version>17</java.version>
