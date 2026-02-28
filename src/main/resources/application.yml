@@ -2,24 +2,61 @@ spring:
   application:
     name: security-service
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9094,localhost:9096}
+    consumer:
+      group-id: ${spring.application.name}-consumer-group
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "by.javaguru.jdmik12.common.*"
+        spring.json.value.default.type: by.javaguru.jdmik12.common.security.message.command.CheckSecurityCommand
+        spring.json.use.type.headers: false
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      compression-type: lz4
+      batch-size: 65536
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: true
+        max.in.flight.requests.per.connection: 5
+        linger.ms: 100
+        delivery.timeout.ms: 20000
+        request.timeout.ms: 4500
+        retry.backoff.ms: 500
+    listener:
+      concurrency: 3
+
+app:
+  kafka:
+    topics:
+      security-check-command: jdmik12.security.check.command
+      relocation-event: jdmik12.relocation.event
+
+    reply-topics:
+      relocation: jdmik12.relocation.event
+      onboarding: jdmik12.onboarding.event
+      resignation: jdmik12.resignation.event
+      vacation: jdmik12.vacation.event
+      recruitment-vn: jdmik12.recruitment-vn.event
+      recruitment-pr: jdmik12.recruitment-pr.event
+      education: jdmik12.education.event
+
+    kafka-topics:
+      security-check-command-topic:
+        name: jdmik12.security.check.command
+        partitions: 3
+        replicas: 1
+        min-in-sync-replicas: 1
+
 server:
   port: ${SERVER_PORT:8084}
 
 logging:
   level:
-    root: INFO
     by.javaguru.jdmik12.securityservice: DEBUG
-
-springdoc:
-  api-docs:
-    path: /api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-    operations-sorter: method
-
-eureka:
-  client:
-    service-url:
-      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
-    register-with-eureka: true
-    fetch-registry: true 
+    org.apache.kafka: WARN

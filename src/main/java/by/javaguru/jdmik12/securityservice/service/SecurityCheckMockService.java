@@ -1,8 +1,8 @@
 package by.javaguru.jdmik12.securityservice.service;
 
-import by.javaguru.jdmik12.securityservice.usecases.dto.SecurityCheckRequestDto;
-import by.javaguru.jdmik12.securityservice.usecases.dto.SecurityCheckResponseDto;
+import by.javaguru.jdmik12.common.security.message.command.CheckSecurityCommand;
+import by.javaguru.jdmik12.common.security.message.event.CheckSecurityEvent;
 
 public interface SecurityCheckMockService {
-    SecurityCheckResponseDto mockSecurityCheck(SecurityCheckRequestDto request);
+    CheckSecurityEvent mockSecurityCheck(CheckSecurityCommand command);
 }
