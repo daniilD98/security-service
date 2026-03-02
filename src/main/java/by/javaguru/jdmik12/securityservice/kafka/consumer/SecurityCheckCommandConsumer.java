@@ -20,7 +20,7 @@ public class SecurityCheckCommandConsumer {
     private final SecurityCheckMockService securityCheckMockService;
     private final SecurityCheckEventProducer eventProducer;
 
-    @KafkaListener(topics = "${app.kafka.topics.security-check-command}")
+    @KafkaListener(topics = "${app.kafka.topics.security-check-command}", containerFactory = "kafkaListenerContainerFactory")
     public void consume(
             @Payload CheckSecurityCommand command,
             @Header(KafkaHeaders.RECEIVED_KEY) String key) {
@@ -30,7 +30,8 @@ public class SecurityCheckCommandConsumer {
         try {
             CheckSecurityEvent event = securityCheckMockService.mockSecurityCheck(command);
 
-            eventProducer.sendEvent(key, event);
+            String topicKey = command.type().name().toLowerCase();
+            eventProducer.sendEvent(key, event, topicKey);
 
             log.info("Sent security check response for requestId: {}", command.requestId());
 
@@ -39,10 +40,12 @@ public class SecurityCheckCommandConsumer {
                     command.requestId(), e);
 
             CheckSecurityEvent errorEvent = CheckSecurityEvent.builder()
+                    .withId(command.requestId())
                     .withRequestId(command.requestId())
                     .withIsPassed(false)
                     .build();
-            eventProducer.sendEvent(key, errorEvent);
+            String topicKey = command.type().name().toLowerCase();
+            eventProducer.sendEvent(key, errorEvent, topicKey);
         }
     }
 }

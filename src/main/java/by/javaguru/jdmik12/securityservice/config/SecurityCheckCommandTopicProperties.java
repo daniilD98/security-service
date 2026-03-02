@@ -15,5 +15,5 @@ public class SecurityCheckCommandTopicProperties {
     private String name;
     private Integer partitions;
     private Integer replicas;
-    private String minInSyncReplicas;
+    private Integer minInSyncReplicas;
 }

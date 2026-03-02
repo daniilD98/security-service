@@ -99,7 +99,7 @@ public class KafkaConfig {
                 .replicas(securityCheckCommandTopicProperties.getReplicas())
                 .configs(Map.of(
                         TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG,
-                        securityCheckCommandTopicProperties.getMinInSyncReplicas()))
+                        String.valueOf(securityCheckCommandTopicProperties.getMinInSyncReplicas())))
                 .build();
     }
 
@@ -111,7 +111,7 @@ public class KafkaConfig {
                 .replicas(securityCheckCommandTopicProperties.getReplicas())
                 .configs(Map.of(
                         TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG,
-                        securityCheckCommandTopicProperties.getMinInSyncReplicas()))
+                        String.valueOf(securityCheckCommandTopicProperties.getMinInSyncReplicas())))
                 .build();
     }
 }

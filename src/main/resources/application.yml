@@ -50,8 +50,8 @@ app:
       security-check-command-topic:
         name: jdmik12.security.check.command
         partitions: 3
-        replicas: 1
-        min-in-sync-replicas: 1
+        replicas: 3
+        min-in-sync-replicas: 2
 
 server:
   port: ${SERVER_PORT:8084}

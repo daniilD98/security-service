@@ -1,9 +1,9 @@
 package by.javaguru.jdmik12.securityservice.kafka.producer;
 
 import by.javaguru.jdmik12.common.security.message.event.CheckSecurityEvent;
+import by.javaguru.jdmik12.securityservice.config.KafkaTopicsConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
@@ -13,13 +13,18 @@ import org.springframework.stereotype.Component;
 public class SecurityCheckEventProducer {
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTopicsConfig topicsConfig;
 
-    @Value("${app.kafka.topics.relocation-event}")
-    private String responseTopic;
+    public void sendEvent(String key, CheckSecurityEvent event, String topicKey) {
+        String topic = topicsConfig.getReplyTopics().get(topicKey);
 
-    public void sendEvent(String key, CheckSecurityEvent event) {
+        if (topic == null) {
+            log.error("Topic not found for key: {}", topicKey);
+            return;
+        }
+
         try {
-            kafkaTemplate.send(responseTopic, key, event)
+            kafkaTemplate.send(topic, key, event)
                     .whenComplete((result, ex) -> {
                         if (ex == null) {
                             log.info("CheckSecurityEvent sent successfully for requestId: {}, partition: {}",

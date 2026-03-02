@@ -39,7 +39,7 @@ public class SecurityCheckMockServiceImpl implements SecurityCheckMockService {
                     command.requestId(), e);
 
             return CheckSecurityEvent.builder()
-                    .withId(-1L)
+                    .withId(command.requestId())
                     .withRequestId(command.requestId())
                     .withIsPassed(false)
                     .build();
@@ -49,7 +49,7 @@ public class SecurityCheckMockServiceImpl implements SecurityCheckMockService {
                     command.requestId(), e);
 
             return CheckSecurityEvent.builder()
-                    .withId(-1L)
+                    .withId(command.requestId())
                     .withRequestId(command.requestId())
                     .withIsPassed(false)
                     .build();
