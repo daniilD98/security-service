@@ -23,20 +23,15 @@ public class SecurityCheckEventProducer {
             return;
         }
 
-        try {
-            kafkaTemplate.send(topic, key, event)
-                    .whenComplete((result, ex) -> {
-                        if (ex == null) {
-                            log.info("CheckSecurityEvent sent successfully for requestId: {}, partition: {}",
-                                    event.requestId(), result.getRecordMetadata().partition());
-                        } else {
-                            log.error("Failed to send CheckSecurityEvent for requestId: {}",
-                                    event.requestId(), ex);
-                        }
-                    });
-        } catch (Exception e) {
-            log.error("Error while sending CheckSecurityEvent for requestId: {}",
-                    event.requestId(), e);
-        }
+        kafkaTemplate.send(topic, key, event)
+                .whenComplete((result, ex) -> {
+                    if (ex == null) {
+                        log.info("CheckSecurityEvent sent successfully for requestId: {}, topic: {}, partition: {}",
+                                event.requestId(), topicKey, result.getRecordMetadata().partition());
+                    } else {
+                        log.error("Failed to send CheckSecurityEvent for requestId: {}, topic: {}",
+                                event.requestId(), topicKey, ex);
+                    }
+                });
     }
 }

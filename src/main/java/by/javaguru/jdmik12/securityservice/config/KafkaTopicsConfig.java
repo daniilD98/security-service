@@ -10,7 +10,7 @@ import java.util.Map;
 @Getter
 @Setter
 @Component
-@ConfigurationProperties(prefix = "app.kafka")
+@ConfigurationProperties(prefix = "app.kafka.reply-topics")
 public class KafkaTopicsConfig {
     private Map<String, String> replyTopics;
 }

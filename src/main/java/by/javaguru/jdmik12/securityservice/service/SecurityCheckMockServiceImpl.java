@@ -14,45 +14,36 @@ public class SecurityCheckMockServiceImpl implements SecurityCheckMockService {
 
     @Override
     public CheckSecurityEvent mockSecurityCheck(CheckSecurityCommand command) {
+        Long requestId = command.requestId();
+        String name = command.name();
+        String surname = command.surname();
+
         log.info("Processing security check for requestId: {}, name: {}, surname: {}",
-                command.requestId(), command.name(), command.surname());
+                requestId, name, surname);
 
         try {
             Thread.sleep(100);
-
-            boolean passed = random.nextInt(10) < 5;
-
-            Long mockId = random.nextLong(1000) + 1;
-
-            log.info("Security check result for requestId {}: {}",
-                    command.requestId(), passed ? "PASSED" : "FAILED");
-
-            return CheckSecurityEvent.builder()
-                    .withId(mockId)
-                    .withRequestId(command.requestId())
-                    .withIsPassed(passed)
-                    .build();
-
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("Interrupted while processing security check for requestId: {}",
-                    command.requestId(), e);
+            log.error("Interrupted while processing security check for requestId: {}", requestId, e);
 
             return CheckSecurityEvent.builder()
-                    .withId(command.requestId())
-                    .withRequestId(command.requestId())
-                    .withIsPassed(false)
-                    .build();
-
-        } catch (Exception e) {
-            log.error("Error processing security check for requestId: {}",
-                    command.requestId(), e);
-
-            return CheckSecurityEvent.builder()
-                    .withId(command.requestId())
-                    .withRequestId(command.requestId())
+                    .withId(requestId)
+                    .withRequestId(requestId)
                     .withIsPassed(false)
                     .build();
         }
+
+        boolean passed = random.nextInt(10) < 5;
+        Long mockId = random.nextLong(1000) + 1;
+
+        log.info("Security check result for requestId {}: {}",
+                requestId, passed ? "PASSED" : "FAILED");
+
+        return CheckSecurityEvent.builder()
+                .withId(mockId)
+                .withRequestId(requestId)
+                .withIsPassed(passed)
+                .build();
     }
 }

@@ -77,10 +77,11 @@ public class KafkaConfig {
 
     @Bean
     ProducerFactory<String, Object> producerFactory(KafkaProperties kafkaProperties) {
-        kafkaProperties.getProducer().setKeySerializer(StringSerializer.class);
-        kafkaProperties.getProducer().setValueSerializer(JsonSerializer.class);
-        var producerProperties = kafkaProperties.buildProducerProperties();
+        var producerConfig = kafkaProperties.getProducer();
+        producerConfig.setKeySerializer(StringSerializer.class);
+        producerConfig.setValueSerializer(JsonSerializer.class);
 
+        var producerProperties = kafkaProperties.buildProducerProperties();
         return new DefaultKafkaProducerFactory<>(producerProperties);
     }
 
@@ -93,25 +94,22 @@ public class KafkaConfig {
     }
     @Bean
     NewTopic securityCheckCommandTopic(SecurityCheckCommandTopicProperties securityCheckCommandTopicProperties) {
-        return TopicBuilder
-                .name(securityCheckCommandTopicProperties.getName())
-                .partitions(securityCheckCommandTopicProperties.getPartitions())
-                .replicas(securityCheckCommandTopicProperties.getReplicas())
-                .configs(Map.of(
-                        TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG,
-                        String.valueOf(securityCheckCommandTopicProperties.getMinInSyncReplicas())))
-                .build();
+        return buildTopic(securityCheckCommandTopicProperties.getName(), securityCheckCommandTopicProperties);
     }
 
     @Bean
     NewTopic securityDltTopic(SecurityCheckCommandTopicProperties securityCheckCommandTopicProperties) {
+        return buildTopic(securityCheckCommandTopicProperties.getName() + DLT_SUFFIX, securityCheckCommandTopicProperties);
+    }
+
+    private NewTopic buildTopic(String topicName, SecurityCheckCommandTopicProperties properties) {
         return TopicBuilder
-                .name(securityCheckCommandTopicProperties.getName() + DLT_SUFFIX)
-                .partitions(securityCheckCommandTopicProperties.getPartitions())
-                .replicas(securityCheckCommandTopicProperties.getReplicas())
+                .name(topicName)
+                .partitions(properties.getPartitions())
+                .replicas(properties.getReplicas())
                 .configs(Map.of(
                         TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG,
-                        String.valueOf(securityCheckCommandTopicProperties.getMinInSyncReplicas())))
+                        String.valueOf(properties.getMinInSyncReplicas())))
                 .build();
     }
 }
