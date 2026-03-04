@@ -1,5 +1,6 @@
 package by.javaguru.jdmik12.securityservice.config;
 
+import by.javaguru.jdmik12.common.base.KafkaMessage;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import jakarta.validation.ValidationException;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -44,7 +45,7 @@ public class KafkaConfig {
     }
 
     @Bean
-    DefaultErrorHandler defaultErrorHandler(KafkaTemplate<String, Object> kafkaTemplate) {
+    DefaultErrorHandler defaultErrorHandler(KafkaTemplate<String, KafkaMessage> kafkaTemplate) {
         var errorHandler = new DefaultErrorHandler(
                 new DeadLetterPublishingRecoverer(kafkaTemplate),
                 new FixedBackOff(BACKOFF_INTERVAL, BACKOFF_ATTEMPTS)
@@ -76,7 +77,7 @@ public class KafkaConfig {
     }
 
     @Bean
-    ProducerFactory<String, Object> producerFactory(KafkaProperties kafkaProperties) {
+    ProducerFactory<String, KafkaMessage> producerFactory(KafkaProperties kafkaProperties) {
         var producerConfig = kafkaProperties.getProducer();
         producerConfig.setKeySerializer(StringSerializer.class);
         producerConfig.setValueSerializer(JsonSerializer.class);
@@ -86,7 +87,7 @@ public class KafkaConfig {
     }
 
     @Bean
-    KafkaTemplate<String, Object> kafkaTemplate(ProducerFactory<String, Object> producerFactory) {
+    KafkaTemplate<String, KafkaMessage> kafkaTemplate(ProducerFactory<String, KafkaMessage> producerFactory) {
         var kafkaTemplate = new KafkaTemplate<>(producerFactory);
         kafkaTemplate.setObservationEnabled(true);
 

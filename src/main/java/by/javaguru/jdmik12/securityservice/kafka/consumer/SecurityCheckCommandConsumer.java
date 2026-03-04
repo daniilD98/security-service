@@ -11,7 +11,6 @@ import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Component
@@ -22,21 +21,20 @@ public class SecurityCheckCommandConsumer {
     private final SecurityCheckEventProducer eventProducer;
 
     @KafkaListener(topics = "${app.kafka.topics.security-check-command}", containerFactory = "kafkaListenerContainerFactory")
-    @Transactional
     public void consume(
             @Payload CheckSecurityCommand command,
-            @Header(KafkaHeaders.RECEIVED_KEY) String key) {
+            @Header(KafkaHeaders.RECEIVED_KEY) String key,
+            @Header(KafkaHeaders.REPLY_TOPIC) String replyTopic) {
 
-        Long requestId = command.requestId();
-        String topicKey = command.type().name().toLowerCase();
 
-        log.info("Received security check command for requestId: {}", requestId);
+        log.info("Received security check command for requestId: {}, replyTopic: {}",
+                command.requestId(), replyTopic);
 
         CheckSecurityEvent event = securityCheckMockService.mockSecurityCheck(command);
 
-        eventProducer.sendEvent(key, event, topicKey);
+        eventProducer.sendEvent(key, replyTopic, event);
 
         log.info("Sent security check response for requestId: {} to topic: {}",
-                requestId, topicKey);
+                command.requestId(), replyTopic);
     }
 }

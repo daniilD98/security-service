@@ -35,17 +35,6 @@ app:
   kafka:
     topics:
       security-check-command: jdmik12.security.check.command
-      relocation-event: jdmik12.relocation.event
-
-    reply-topics:
-      relocation: jdmik12.relocation.event
-      onboarding: jdmik12.onboarding.event
-      resignation: jdmik12.resignation.event
-      vacation: jdmik12.vacation.event
-      recruitment-vn: jdmik12.recruitment-vn.event
-      recruitment-pr: jdmik12.recruitment-pr.event
-      education: jdmik12.education.event
-
     kafka-topics:
       security-check-command-topic:
         name: jdmik12.security.check.command
