@@ -31,5 +31,11 @@ build/
 
 ### VS Code ###
 .vscode/
-
 .env
+
+### Docker ###
+*.tar
+*.tar.gz
+docker-compose.override.yml
+data/
+volumes/
