@@ -67,7 +67,8 @@ delivery-jar:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
   script:
-    - ./mvnw $MAVEN_CLI_OPTS -DskipTests deploy -Drevision=$VERSION
+    - ./mvnw $MAVEN_CLI_OPTS deploy:deploy-file \
+      -Dfile=target/${CI_PROJECT_NAME}-${VERSION}.jar
 
 delivery-image:
   stage: delivery
