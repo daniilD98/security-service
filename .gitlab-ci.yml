@@ -1,4 +1,91 @@
-include:
-  - project: 'jd-mi_ka/jd-mk-12/ci-cd-templates'
-    ref: main
-    file: '/templates/.gitlab-ci.yml'
+stages:
+  - build
+  - test
+  - delivery
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: never
+
+variables:
+  VERSION: "1.0.0"
+  GROUP_NAME: "jdmik12"
+  MAVEN_CLI_OPTS: "-B -ntp -s .m2/settings.xml -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+
+cache:
+  key: repository-m2
+  paths:
+    - .m2/repository/[a-q]*
+    - .m2/repository/[r-z]*
+
+before_script:
+  - echo "Pipeline | project=${CI_PROJECT_NAME} | version=${VERSION} | branch=${CI_COMMIT_BRANCH}"
+  - mkdir -p $CI_PROJECT_DIR/.m2
+
+build-jar:
+  stage: build
+  tags:
+    - build
+  script:
+    - ./mvnw $MAVEN_CLI_OPTS -DskipTests package -Drevision=$VERSION
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - target/*.jar
+
+test-unit:
+  stage: test
+  tags:
+    - build
+  needs:
+    - job: build-jar
+      artifacts: true
+  script:
+    - ./mvnw $MAVEN_CLI_OPTS test -Drevision=$VERSION
+
+test-integration:
+  stage: test
+  tags:
+    - docker-test
+  needs:
+    - job: build-jar
+      artifacts: true
+  script:
+    - ./mvnw $MAVEN_CLI_OPTS verify -Pintegration -Drevision=$VERSION
+
+delivery-jar:
+  stage: delivery
+  tags:
+    - build
+  needs:
+    - job: test-unit
+    - job: test-integration
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  variables:
+    JAR_FILENAME: "${CI_PROJECT_NAME}-${VERSION}.jar"
+    MAVEN_DEPLOY_URL: "https://${MAVEN_REPO_URL_DEPLOY}${MAVEN_REPO_PATH}"
+  script:
+    - echo "Deliver jar to Nexus for ${CI_PROJECT_NAME}"
+    - ./mvnw $MAVEN_CLI_OPTS deploy -Drevision=$VERSION -DskipTests
+
+delivery-image:
+  stage: delivery
+  tags:
+    - docker
+  needs:
+    - job: build-jar
+      artifacts: true
+    - job: test-unit
+    - job: test-integration
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  script:
+    - echo "$DOCKER_CERTIFICATE" > /usr/local/share/ca-certificates/root-ca.cer
+    - update-ca-certificates
+    - export TAG_FOR_DOCKER_IMAGE_DEPLOY="${REPO_DOCKER_IP}/${DOCKER_REPO_REL}/${GROUP_NAME}/${CI_PROJECT_NAME}:${VERSION}"
+    - echo "$MAVEN_REPO_PASSWORD" | docker login "$REPO_DOCKER_IP" -u "$MAVEN_REPO_USER" --password-stdin
+    - docker build -t "$TAG_FOR_DOCKER_IMAGE_DEPLOY" .
+    - docker push "$TAG_FOR_DOCKER_IMAGE_DEPLOY"
