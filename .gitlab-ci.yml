@@ -60,15 +60,16 @@ delivery-jar:
   tags:
     - build
   needs:
-    - job: build-jar
-      artifacts: true
     - job: test-unit
     - job: test-integration
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
+  variables:
+    JAR_FILENAME: "${CI_PROJECT_NAME}-${VERSION}.jar"
+    MAVEN_DEPLOY_URL: "https://${MAVEN_REPO_URL_DEPLOY}${MAVEN_REPO_PATH}"
   script:
-    - ./mvnw $MAVEN_CLI_OPTS deploy:deploy-file \
-      -Dfile=target/${CI_PROJECT_NAME}-${VERSION}.jar
+    - echo "Deliver jar to Nexus for ${CI_PROJECT_NAME}"
+    - ./mvnw $MAVEN_CLI_OPTS deploy -Drevision=$VERSION -DskipTests
 
 delivery-image:
   stage: delivery
