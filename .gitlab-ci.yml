@@ -2,6 +2,7 @@ stages:
   - build
   - test
   - delivery
+  - deploy
 
 workflow:
   rules:
@@ -89,3 +90,27 @@ delivery-image:
     - echo "$MAVEN_REPO_PASSWORD" | docker login "$REPO_DOCKER_IP" -u "$MAVEN_REPO_USER" --password-stdin
     - docker build -t "$TAG_FOR_DOCKER_IMAGE_DEPLOY" .
     - docker push "$TAG_FOR_DOCKER_IMAGE_DEPLOY"
+
+k8s-deploy:
+  stage: deploy
+  environment:
+    name: dev
+    url: https://k8s.javaguru.team/jdmik12-ddolgopolov-service/swagger-ui/index.html
+  image: repository.javaguru.team:5061/dysnix/kubectl:v1.27
+  tags:
+    - build
+  variables:
+    KUBE_NAMESPACE: "jdmik12-ddolgopolov"
+    KUBECTL_CLI_OPTS: >-
+      --namespace=$KUBE_NAMESPACE
+      --server=$KUBECTL_URL
+      --insecure-skip-tls-verify=true
+      --token=$KUBE_TOKEN
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  script:
+    - sed -i "s/\${VERSION}/$VERSION/g" ./k8s/deployment.yml
+    - kubectl get namespace $KUBE_NAMESPACE $KUBECTL_CLI_OPTS || kubectl create namespace $KUBE_NAMESPACE $KUBECTL_CLI_OPTS
+    - kubectl apply -f ./k8s/ $KUBECTL_CLI_OPTS
+  needs:
+    - job: delivery-image
