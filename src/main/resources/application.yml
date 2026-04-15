@@ -12,8 +12,6 @@ spring:
         spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
         spring.json.trusted.packages: "by.javaguru.jdmik12.common.*"
-        spring.json.value.default.type: by.javaguru.jdmik12.common.security.message.command.CheckSecurityCommand
-        spring.json.use.type.headers: false
       isolation-level: read_committed
     producer:
       acks: all
@@ -29,8 +27,6 @@ spring:
         delivery.timeout.ms: 20000
         request.timeout.ms: 4500
         retry.backoff.ms: 500
-    listener:
-      concurrency: 3
 
 app:
   kafka:
