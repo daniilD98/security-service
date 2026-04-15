@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: security-service-config
+  namespace: jdmik12-ddolgopolov
+data:
+  CONTEXT_PATH: "/jdmik12-security-service"
+  APP_PORT: "9092"
+  KAFKA_BOOTSTRAP_SERVERS: "93.125.42.36:9091,93.125.42.36:9092,93.125.42.36:9093"

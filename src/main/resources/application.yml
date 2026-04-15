@@ -1,9 +1,9 @@
 spring:
   application:
-    name: security-service
+    name: jdmik12-security-service
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9094,localhost:9096}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:93.125.42.36:9091,93.125.42.36:9092,93.125.42.36:9093}
     consumer:
       group-id: ${spring.application.name}-consumer-group
       key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
@@ -12,8 +12,6 @@ spring:
         spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
         spring.json.trusted.packages: "by.javaguru.jdmik12.common.*"
-        spring.json.value.default.type: by.javaguru.jdmik12.common.security.message.command.CheckSecurityCommand
-        spring.json.use.type.headers: false
       isolation-level: read_committed
     producer:
       acks: all
@@ -29,8 +27,6 @@ spring:
         delivery.timeout.ms: 20000
         request.timeout.ms: 4500
         retry.backoff.ms: 500
-    listener:
-      concurrency: 3
 
 app:
   kafka:
@@ -44,7 +40,15 @@ app:
         min-in-sync-replicas: 2
 
 server:
-  port: ${SERVER_PORT:8084}
+  port: ${SERVER_PORT:9092}
+  servlet:
+    context-path: ${CONTEXT_PATH:/}
+
+management:
+  tracing:
+    enabled: true
+    sampling:
+      probability: 1.0
 
 logging:
   level:

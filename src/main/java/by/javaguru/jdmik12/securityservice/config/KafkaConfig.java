@@ -1,18 +1,16 @@
 package by.javaguru.jdmik12.securityservice.config;
 
 import by.javaguru.jdmik12.common.base.KafkaMessage;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import jakarta.validation.ValidationException;
+import io.micrometer.core.instrument.MeterRegistry;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
-import org.apache.kafka.common.config.TopicConfig;
-import org.apache.kafka.common.errors.SerializationException;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.StringDeserializer;
-import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
-import org.springframework.boot.json.JsonParseException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.*;
@@ -20,97 +18,84 @@ import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
-import org.springframework.kafka.support.serializer.JsonSerializer;
 import org.springframework.util.backoff.FixedBackOff;
 
-import java.nio.file.AccessDeniedException;
 import java.util.Map;
 
 @Configuration
+@EnableKafka
+@RequiredArgsConstructor
 public class KafkaConfig {
 
-    public static final int BACKOFF_INTERVAL = 500;
-    public static final int BACKOFF_ATTEMPTS = 5;
     private static final String DLT_SUFFIX = "-dlt";
+    private static final long BACKOFF_INTERVAL = 1000;
+    private static final int BACKOFF_MAX_ATTEMPTS = 3;
+
+    private final SecurityCheckCommandTopicProperties topicProperties;
 
     @Bean
-    ConsumerFactory<String, Object> consumerFactory(KafkaProperties kafkaProperties) {
+    public ProducerFactory<String, KafkaMessage> producerFactory(
+            KafkaProperties kafkaProperties,
+            MeterRegistry meterRegistry) {
+        Map<String, Object> producerProperties = kafkaProperties.buildProducerProperties();
+        DefaultKafkaProducerFactory<String, KafkaMessage> producerFactory =
+                new DefaultKafkaProducerFactory<>(producerProperties);
+        producerFactory.addListener(new MicrometerProducerListener<>(meterRegistry));
+        return producerFactory;
+    }
 
-        var consumerProperties = kafkaProperties.buildConsumerProperties();
+    @Bean
+    public KafkaTemplate<String, KafkaMessage> kafkaTemplate(
+            ProducerFactory<String, KafkaMessage> producerFactory) {
+        KafkaTemplate<String, KafkaMessage> kafkaTemplate = new KafkaTemplate<>(producerFactory);
+        kafkaTemplate.setObservationEnabled(true);
+        return kafkaTemplate;
+    }
+
+    @Bean
+    public ConsumerFactory<String, KafkaMessage> consumerFactory(KafkaProperties kafkaProperties) {
+        Map<String, Object> consumerProperties = kafkaProperties.buildConsumerProperties();
         consumerProperties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         consumerProperties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
         consumerProperties.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JsonDeserializer.class);
-
         return new DefaultKafkaConsumerFactory<>(consumerProperties);
     }
 
     @Bean
-    DefaultErrorHandler defaultErrorHandler(KafkaTemplate<String, KafkaMessage> kafkaTemplate) {
-        var errorHandler = new DefaultErrorHandler(
-                new DeadLetterPublishingRecoverer(kafkaTemplate),
-                new FixedBackOff(BACKOFF_INTERVAL, BACKOFF_ATTEMPTS)
+    public DefaultErrorHandler defaultErrorHandler(KafkaTemplate<String, KafkaMessage> kafkaTemplate) {
+        return new DefaultErrorHandler(
+                new DeadLetterPublishingRecoverer(kafkaTemplate,
+                        (record, exception) -> new TopicPartition(
+                                record.topic() + DLT_SUFFIX, record.partition())),
+                new FixedBackOff(BACKOFF_INTERVAL, BACKOFF_MAX_ATTEMPTS)
         );
-
-        errorHandler.addNotRetryableExceptions(
-                IllegalArgumentException.class,
-                IllegalStateException.class,
-                ValidationException.class,
-                JsonParseException.class,
-                JsonMappingException.class,
-                SerializationException.class,
-                AccessDeniedException.class
-        );
-
-        return errorHandler;
     }
 
     @Bean
-    ConcurrentKafkaListenerContainerFactory<String, Object> kafkaListenerContainerFactory(
-            ConsumerFactory<String, Object> consumerFactory,
+    public ConcurrentKafkaListenerContainerFactory<String, KafkaMessage> kafkaListenerContainerFactory(
+            ConsumerFactory<String, KafkaMessage> consumerFactory,
             DefaultErrorHandler errorHandler) {
-
-        var factory = new ConcurrentKafkaListenerContainerFactory<String, Object>();
+        var factory = new ConcurrentKafkaListenerContainerFactory<String, KafkaMessage>();
         factory.setConsumerFactory(consumerFactory);
         factory.setCommonErrorHandler(errorHandler);
-
         return factory;
     }
 
     @Bean
-    ProducerFactory<String, KafkaMessage> producerFactory(KafkaProperties kafkaProperties) {
-        var producerConfig = kafkaProperties.getProducer();
-        producerConfig.setKeySerializer(StringSerializer.class);
-        producerConfig.setValueSerializer(JsonSerializer.class);
-
-        var producerProperties = kafkaProperties.buildProducerProperties();
-        return new DefaultKafkaProducerFactory<>(producerProperties);
-    }
-
-    @Bean
-    KafkaTemplate<String, KafkaMessage> kafkaTemplate(ProducerFactory<String, KafkaMessage> producerFactory) {
-        var kafkaTemplate = new KafkaTemplate<>(producerFactory);
-        kafkaTemplate.setObservationEnabled(true);
-
-        return kafkaTemplate;
-    }
-    @Bean
-    NewTopic securityCheckCommandTopic(SecurityCheckCommandTopicProperties securityCheckCommandTopicProperties) {
-        return buildTopic(securityCheckCommandTopicProperties.getName(), securityCheckCommandTopicProperties);
-    }
-
-    @Bean
-    NewTopic securityDltTopic(SecurityCheckCommandTopicProperties securityCheckCommandTopicProperties) {
-        return buildTopic(securityCheckCommandTopicProperties.getName() + DLT_SUFFIX, securityCheckCommandTopicProperties);
-    }
-
-    private NewTopic buildTopic(String topicName, SecurityCheckCommandTopicProperties properties) {
+    public NewTopic securityCheckCommandTopic() {
         return TopicBuilder
-                .name(topicName)
-                .partitions(properties.getPartitions())
-                .replicas(properties.getReplicas())
-                .configs(Map.of(
-                        TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG,
-                        String.valueOf(properties.getMinInSyncReplicas())))
+                .name(topicProperties.getName())
+                .partitions(topicProperties.getPartitions())
+                .replicas(topicProperties.getReplicas())
+                .build();
+    }
+
+    @Bean
+    public NewTopic securityDltTopic() {
+        return TopicBuilder
+                .name(topicProperties.getName() + DLT_SUFFIX)
+                .partitions(topicProperties.getPartitions())
+                .replicas(topicProperties.getReplicas())
                 .build();
     }
 }

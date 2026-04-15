@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: security-service-deployment
+  namespace: jdmik12-ddolgopolov
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: security-service-app
+  template:
+    metadata:
+      labels:
+        app: security-service-app
+    spec:
+      containers:
+        - name: security-service
+          image: repository.javaguru.team:5061/repository/docker-release/jdmik12/security-service:${VERSION}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9092
+              name: http-port
+              protocol: TCP
+          env:
+            - name: APP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: security-service-config
+                  key: APP_PORT
+            - name: CONTEXT_PATH
+              valueFrom:
+                configMapKeyRef:
+                  name: security-service-config
+                  key: CONTEXT_PATH
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  name: security-service-config
+                  key: KAFKA_BOOTSTRAP_SERVERS
+          startupProbe:
+            httpGet:
+              path: /jdmik12-security-service/actuator/health/liveness
+              port: http-port
+            periodSeconds: 10
+            failureThreshold: 10
+          livenessProbe:
+            httpGet:
+              path: /jdmik12-security-service/actuator/health/liveness
+              port: http-port
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /jdmik12-security-service/actuator/health/readiness
+              port: http-port
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "400Mi"
+              cpu: "400m"
